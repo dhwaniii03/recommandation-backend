@@ -1,0 +1,474 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Authentication API",
+    "description": "Secure and seamless APIs for user authentication, profile management, payments, and webhook handling.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5000/api",
+      "description": "Local server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Authentication",
+      "description": "Endpoints related to user authentication."
+    },
+    {
+      "name": "Profile",
+      "description": "Endpoints for user profile management."
+    },
+    {
+      "name": "Payment",
+      "description": "Endpoints for payment processing and management."
+    },
+    {
+      "name": "Webhook",
+      "description": "Endpoints for handling webhooks."
+    }
+  ],
+  "paths": {
+    "/auth/registerUser": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Register a new user",
+        "description": "Registers a new user with email, phone, and password. Sends OTP to phone and email verification link.",
+        "operationId": "registerUser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "example": "user@example.com" },
+                  "phone": { "type": "string", "example": "9876543210" },
+                  "password": { "type": "string", "example": "Strong@123" }
+                },
+                "required": ["email", "phone", "password"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "User registered successfully" },
+          "409": { "description": "Email or phone already registered" },
+          "400": { "description": "Validation error" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Login user",
+        "description": "Logs in a user with email and password or phone with OTP.",
+        "operationId": "login",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "example": "user@example.com" },
+                  "phone": { "type": "string", "example": "9876543210" },
+                  "password": { "type": "string", "example": "Strong@123" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Login successful" },
+          "403": { "description": "Verify email & phone before login" },
+          "400": { "description": "Validation error" }
+        }
+      }
+    },
+    "/auth/verify": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Verify user",
+        "description": "Verifies user email or phone using token or OTP.",
+        "operationId": "verifyUser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": { "type": "string", "enum": ["email", "phone"] },
+                  "token": { "type": "string", "example": "jwt_token" },
+                  "otp": { "type": "string", "example": "1234" }
+                },
+                "required": ["type"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Verification successful" },
+          "400": { "description": "Invalid or expired token/OTP" }
+        }
+      }
+    },
+    "/auth/verifyLoginOTP": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Verify login OTP",
+        "description": "Verifies OTP for phone-based login.",
+        "operationId": "verifyLoginOTP",
+        "parameters": [
+          {
+            "name": "otp",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "example": "1234" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Login successful" },
+          "400": { "description": "Invalid or expired OTP" }
+        }
+      }
+    },
+    "/auth/request-forgot-password": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Request OTP for password reset",
+        "description": "Sends an OTP to the user's registered email for password reset.",
+        "operationId": "requestForgotPassword",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "example": "user@example.com"
+                  }
+                },
+                "required": ["email"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OTP sent to email"
+          },
+          "404": {
+            "description": "Email not registered"
+          },
+          "400": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/auth/verify-forgot-password-otp": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Verify OTP for password reset",
+        "description": "Verifies OTP and returns a reset token if successful.",
+        "operationId": "verifyForgotOtp",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "example": "user@example.com"
+                  },
+                  "otp": {
+                    "type": "string",
+                    "example": "1234"
+                  }
+                },
+                "required": ["email", "otp"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OTP verified successfully and reset token issued"
+          },
+          "400": {
+            "description": "Invalid or expired OTP"
+          },
+          "404": {
+            "description": "User not found"
+          }
+        }
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Reset user password",
+        "description": "Resets the user password using a valid reset token.",
+        "operationId": "resetPassword",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "example": "jwt_reset_token"
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "example": "NewPass@123"
+                  },
+                  "confirmPassword": {
+                    "type": "string",
+                    "example": "NewPass@123"
+                  }
+                },
+                "required": ["token", "newPassword", "confirmPassword"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password reset successfully"
+          },
+          "400": {
+            "description": "Passwords do not match or validation error"
+          },
+          "401": {
+            "description": "Invalid or expired reset token"
+          },
+          "404": {
+            "description": "User not found"
+          }
+        }
+      }
+    },
+    "/auth/getUser": {
+      "get": {
+        "tags": ["Profile"],
+        "summary": "Get user details",
+        "description": "Fetches user details (email, phone) except password.",
+        "operationId": "getUser",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "User details retrieved successfully" },
+          "404": { "description": "User not found" }
+        }
+      }
+    },
+    "/settings/update-profile": {
+      "put": {
+        "tags": ["Profile"],
+        "summary": "Update User Profile",
+        "description": "Updates user profile with optional first name, last name, and image files.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "first_name": { "type": "string" },
+                  "last_name": { "type": "string" },
+                  "profile_image": { "type": "string", "format": "binary" },
+                  "background_image": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "403": {
+            "description": "Email or phone not verified"
+          },
+          "404": {
+            "description": "User not found"
+          }
+        }
+      }
+    },
+    "/stripe/add-payment-method": {
+      "post": {
+        "tags": ["Payment"],
+        "summary": "Add a new payment method",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "payment_method_id": { "type": "string" }
+                },
+                "required": ["payment_method_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Payment method added successfully" }
+        }
+      }
+    },
+    "/stripe/payment-methods": {
+      "get": {
+        "tags": ["Payment"],
+        "summary": "Get saved payment methods",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "List of payment methods" }
+        }
+      }
+    },
+    "/stripe/set-default-payment-method": {
+      "post": {
+        "tags": ["Payment"],
+        "summary": "Set default payment method",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "payment_method_id": { "type": "string" }
+                },
+                "required": ["payment_method_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Default payment method updated" }
+        }
+      }
+    },
+    "/stripe/payment-method": {
+      "delete": {
+        "tags": ["Payment"],
+        "summary": "Delete a payment method",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "payment_method_id": { "type": "string" }
+                },
+                "required": ["payment_method_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Payment method deleted" }
+        }
+      }
+    },
+    "/stripe/create-payment-intent": {
+      "post": {
+        "tags": ["Payment"],
+        "summary": "Create a payment intent",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": { "type": "integer" },
+                  "currency": { "type": "string" },
+                  "payment_method_id": { "type": "string" },
+                  "paymentMethodType": { "type": "string", "enum": ["card"] }
+                },
+                "required": [
+                  "amount",
+                  "currency",
+                  "payment_method_id",
+                  "paymentMethodType"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Payment Intent created successfully" }
+        }
+      }
+    },
+    "/stripe/payment-status/{paymentIntentId}": {
+      "get": {
+        "tags": ["Payment"],
+        "summary": "Get payment status",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paymentIntentId",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Payment status fetched" }
+        }
+      }
+    },
+    "/stripehook/webhook": {
+      "post": {
+        "tags": ["Webhook"],
+        "summary": "Stripe webhook",
+        "description": "Handles Stripe events like payment success/failure",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Webhook processed successfully" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
